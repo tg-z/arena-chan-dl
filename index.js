@@ -51,7 +51,7 @@ const notifier = updateNotifier({ pkg, updateCheckInterval }).notify();
 
 const args = process.argv.slice(2);
 const slug = args[1];
-const dir = args[2];
+const dir = "downloads";
 const per = 100; // Content pagination limit
 const chunkBy = 10; // N of images to download simultaneously
 let count = 0;
