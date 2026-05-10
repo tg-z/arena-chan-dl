@@ -16,14 +16,23 @@ npm i -g arena-archiver
 arena-archiver get <slug> [options]
 ```
 
-Files are saved to `./downloads/<slug>/`. Each block is written as `<block-id>_<slugified-title>.<ext>`.
+Files are saved to `<cwd>/arena-archiver/<slug>/` by default. Each block is written as `<block-id>_<slugified-title>.<ext>`.
 
 ```sh
-# Download a channel into ./downloads/channel-slug/
+# Download a channel into ./arena-archiver/channel-slug/
 arena-archiver get channel-slug
 ```
 
 ## Options
+
+### `--dir <path>`
+
+Override the output directory. The `<slug>` subfolder is always appended, so `--dir ~/downloads` saves into `~/downloads/<slug>/`. Defaults to `<cwd>/arena-archiver`.
+
+```sh
+# Save into ~/downloads/channel-slug/
+arena-archiver get channel-slug --dir ~/downloads
+```
 
 ### `--existing <skip|overwrite>`
 

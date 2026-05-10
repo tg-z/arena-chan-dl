@@ -5,6 +5,7 @@ const fs = require("fs");
 const makeDir = require("make-dir");
 const mime = require("mime");
 const parameterize = require("parameterize");
+const path = require("path");
 const R = require("ramda");
 const updateNotifier = require("update-notifier");
 const yargs = require("yargs");
@@ -25,6 +26,11 @@ const argv = yargs
       console.log(chalk.blue("Fetching the channel", argv.slug));
     },
   )
+  .option("dir", {
+    type: "string",
+    describe:
+      "output directory (defaults to <cwd>/arena-archiver); a <slug> subfolder is always appended",
+  })
   .option("existing", {
     type: "string",
     choices: ["skip", "overwrite"],
@@ -37,6 +43,7 @@ const argv = yargs
     describe: "comma-separated block classes to download: image, media, attachment, link, text",
   })
   .example("$0 get channel-slug", "download specific are.na channel")
+  .example("$0 get channel-slug --dir ~/downloads", "save into ~/downloads/channel-slug/")
   .example("$0 get channel-slug --existing overwrite", "re-download existing files")
   .example("$0 get channel-slug --types attachment", "download PDFs only")
   .help()
@@ -50,7 +57,10 @@ const notifier = updateNotifier({ pkg, updateCheckInterval }).notify();
 
 const args = process.argv.slice(2);
 const slug = args[1];
-const dir = "downloads";
+const baseDir = argv.dir
+  ? path.resolve(argv.dir)
+  : path.join(process.cwd(), "arena-archiver");
+const outputDir = path.join(baseDir, slug ?? "");
 const existingMode = argv.existing;
 const KNOWN_TYPES = new Set(["image", "media", "attachment", "link", "text"]);
 const allowedTypes = new Set(
@@ -180,11 +190,10 @@ const channel = (slug) => ({
       return;
     }
 
-    const sdir = `${dir}/${slug}`;
-    await makeDir(sdir);
+    await makeDir(outputDir);
 
     const title = block.title ? parameterize(block.title) : block.id;
-    const filename = `${sdir}/${block.id}_${title}.${resolved.ext}`;
+    const filename = path.join(outputDir, `${block.id}_${title}.${resolved.ext}`);
 
     if (fs.existsSync(filename) && existingMode === "skip") {
       console.log(chalk.yellow(`Skipping <${filename}> (already exists)`));
@@ -250,9 +259,12 @@ client
       return memo.concat(response.data.contents);
     }, []);
 
-    R.splitEvery(chunkBy, contents).reduce((lastPromise, blocks) => {
+    return R.splitEvery(chunkBy, contents).reduce((lastPromise, blocks) => {
       return lastPromise.then(() => Promise.all(blocks.map(client.block)));
     }, Promise.resolve());
+  })
+  .then(() => {
+    console.log(chalk.green(`Done. Files saved to ${outputDir}`));
   })
   .catch((err) => {
     console.error(chalk.redBright(`An error occurred: ${err.stack}`));
