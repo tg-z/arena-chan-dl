@@ -10,7 +10,7 @@ const updateNotifier = require("update-notifier");
 const yargs = require("yargs");
 
 const argv = yargs
-  .scriptName("arena-chan-dl")
+  .scriptName("arena-archiver")
   .usage("$0 <cmd> <slug> [options]")
   .command(
     "get <slug>",
