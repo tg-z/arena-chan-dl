@@ -1,36 +1,40 @@
 #!/usr/bin/env node
-const R = require('ramda');
-const fs = require('fs');
-const axios = require('axios');
-const parameterize = require('parameterize');
-const mime = require('mime');
-const chalk = require('chalk')
-const makeDir = require('make-dir');
-const yargs = require('yargs');
-yargs
-  .scriptName('arena-chan-dl')
-  .usage('$0 <cmd> <slug> [options]')
-  .command('get <slug>','download contents of an are.na channel', function (yargs) {
-    return yargs.positional('slug', {
-      type: 'string',
-      default: 'frog',
-      describe: 'slug of the channel to download'
-    })
-  }, function (argv) {
-    console.log(chalk.blue('Fetching the channel', argv.slug))
-  })
+const axios = require("axios");
+const chalk = require("chalk");
+const fs = require("fs");
+const makeDir = require("make-dir");
+const mime = require("mime");
+const parameterize = require("parameterize");
+const R = require("ramda");
+const updateNotifier = require("update-notifier");
+const yargs = require("yargs");
 
-  .example('$0 get frog','download specific are.na channel')
+const argv = yargs
+  .scriptName("arena-chan-dl")
+  .usage("$0 <cmd> <slug> [options]")
+  .command(
+    "get <slug>",
+    "download contents of an are.na channel",
+    function (yargs) {
+      return yargs.positional("slug", {
+        type: "string",
+        default: "frog",
+        describe: "slug of the channel to download",
+      });
+    },
+    function (argv) {
+      console.log(chalk.blue("Fetching the channel", argv.slug));
+    },
+  )
+  .example("$0 get frog", "download specific are.na channel")
   .help()
-  .alias('h','help')
-  .alias('V','version')
-  .argv
-const updateNotifier = require('update-notifier');
-const pkg = require('./package.json');
-const notifier = updateNotifier({
-	pkg,
-	updateCheckInterval: 1000 * 60 * 60 * 24 * 7
-}).notify();
+  .alias("h", "help")
+  .alias("V", "version").argv;
+const pkg = require("./package.json");
+
+const updateCheckInterval = 1000 * 60 * 60 * 24; // 1 day
+
+const notifier = updateNotifier({ pkg, updateCheckInterval }).notify();
 
 const args = process.argv.slice(2);
 const slug = args[1];
@@ -39,29 +43,29 @@ const per = 100; // Content pagination limit
 const chunkBy = 10; // N of images to download simultaneously
 let count = 0;
 
-const channel = slug => ({
+const channel = (slug) => ({
   thumb: () => {
     return axios.get(`https://api.are.na/v2/channels/${slug}/thumb`);
   },
 
   page: ({ page, per }) => {
     console.log(`Fetching page <${page}>`);
-    return axios.get(`https://api.are.na/v2/channels/${slug}/contents?page=${page}&per=${per}`).catch(err => {
+    return axios.get(`https://api.are.na/v2/channels/${slug}/contents?page=${page}&per=${per}`).catch((err) => {
       console.error(`Failed to download the page <${page}>: ${err.stack}`);
     });
   },
 
-  block: block => {
-    count = count + 1
+  block: (block) => {
+    count = count + 1;
 
-    console.log(chalk.cyan(`Download #${count}: ${block.id}`))
+    console.log(chalk.cyan(`Download #${count}: ${block.id}`));
 
     if (!block.image) {
-      console.log(`Block ${block.id} not downloaded because it does not have an image`)
-      return Promise.resolve()
-    };
+      console.log(`Block ${block.id} not downloaded because it does not have an image`);
+      return Promise.resolve();
+    }
 
-    console.log(chalk.grey(`Downloading <${block.image.original.url}>`));
+    console.log(chalk.grey(`Downloading <${block.image.original.url}>`));;
 
     const sdir = `${dir}/${slug}`;
 (async () => {
@@ -72,18 +76,18 @@ const channel = slug => ({
     // if (!fs.existsSync(sdir)) fs.mkdirSync(sdir);
 
     return axios
-      .get(block.image.original.url, { responseType: 'arraybuffer' })
+      .get(block.image.original.url, { responseType: "arraybuffer" })
       .then(({ data }) => {
         const title = block.title ? parameterize(block.title) : block.id;
 	// const fileName = url => url.substring(url.lastIndexOf('/') + 1);
         // const extension = fileName(block.image.original.url);
-	const ext = mime.getExtension(block.image.content_type);
+        const ext = mime.extension(block.image.content_type);
         const filename = `${sdir}/${block.id}_${title}.${ext}`;
         console.log(chalk.grey(`Writing <${filename}>`));
 
         fs.writeFileSync(filename, data);
       })
-      .catch(err => {
+      .catch((err) => {
         console.error(chalk.redBright(`Failed to download the block <${block.id}>: ${err.stack}`));
       });
   },
@@ -95,19 +99,21 @@ client
   .thumb()
   .then(({ data: { title, length } }) => {
     const numberOfPages = Math.ceil(length / per);
-    console.log(chalk.blue(`The channel <${title}> has ${length} blocks. Proceeding to download...`));
-    const request = i => client.page({ page: i + 1, per });
+    console.log(
+      chalk.blue(
+        `The channel <${title}> has ${length} blocks. Proceeding to download...`,
+      ),
+    );
+    const request = (i) => client.page({ page: i + 1, per });
     return Promise.all(R.times(request, numberOfPages));
   })
-  .then(responses => {
-    const contents = responses.reduce(((memo, { data: { contents } }) => memo.concat(contents)), []);
+  .then((responses) => {
+    const contents = responses.reduce((memo, { data: { contents } }) => memo.concat(contents), []);
 
-    R
-      .splitEvery(chunkBy, contents)
-      .reduce((lastPromise, blocks) => {
-        return lastPromise.then(() => Promise.all(blocks.map(client.block)));
-      }, Promise.resolve());
+    R.splitEvery(chunkBy, contents).reduce((lastPromise, blocks) => {
+      return lastPromise.then(() => Promise.all(blocks.map(client.block)));
+    }, Promise.resolve());
   })
-  .catch(err => {
+  .catch((err) => {
     console.error(chalk.redBright(`An error occurred: ${err.stack}`));
   });
