@@ -26,7 +26,20 @@ const argv = yargs
       console.log(chalk.blue("Fetching the channel", argv.slug));
     },
   )
+  .option("existing", {
+    type: "string",
+    choices: ["skip", "overwrite"],
+    default: "skip",
+    describe: "how to handle files that already exist on disk",
+  })
+  .option("types", {
+    type: "string",
+    default: "image,media,attachment",
+    describe: "comma-separated block classes to download: image, media, attachment, link, text",
+  })
   .example("$0 get frog", "download specific are.na channel")
+  .example("$0 get frog --existing overwrite", "re-download existing files")
+  .example("$0 get frog --types attachment", "download PDFs only")
   .help()
   .alias("h", "help")
   .alias("V", "version").argv;
@@ -70,7 +83,7 @@ const channel = (slug) => ({
     const sdir = `${dir}/${slug}`;
 (async () => {
     const path = await makeDir(sdir);
- 
+
     console.log(path);
 })();
     // if (!fs.existsSync(sdir)) fs.mkdirSync(sdir);
