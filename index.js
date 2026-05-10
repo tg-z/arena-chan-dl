@@ -246,7 +246,10 @@ client
     return Promise.all(R.times(request, numberOfPages));
   })
   .then((responses) => {
-    const contents = responses.reduce((memo, { data: { contents } }) => memo.concat(contents), []);
+    const contents = responses.reduce((memo, response) => {
+      if (!response?.data?.contents) return memo;
+      return memo.concat(response.data.contents);
+    }, []);
 
     R.splitEvery(chunkBy, contents).reduce((lastPromise, blocks) => {
       return lastPromise.then(() => Promise.all(blocks.map(client.block)));
