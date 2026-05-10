@@ -7,7 +7,6 @@ const mime = require("mime");
 const parameterize = require("parameterize");
 const path = require("path");
 const R = require("ramda");
-const updateNotifier = require("update-notifier");
 const yargs = require("yargs");
 
 const argv = yargs
@@ -50,10 +49,6 @@ const argv = yargs
   .alias("h", "help")
   .alias("V", "version").argv;
 const pkg = require("./package.json");
-
-const updateCheckInterval = 1000 * 60 * 60 * 24; // 1 day
-
-const notifier = updateNotifier({ pkg, updateCheckInterval }).notify();
 
 const args = process.argv.slice(2);
 const slug = args[1];
