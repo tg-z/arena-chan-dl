@@ -52,6 +52,24 @@ const notifier = updateNotifier({ pkg, updateCheckInterval }).notify();
 const args = process.argv.slice(2);
 const slug = args[1];
 const dir = "downloads";
+const existingMode = argv.existing;
+const KNOWN_TYPES = new Set(["image", "media", "attachment", "link", "text"]);
+const allowedTypes = new Set(
+  argv.types
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean),
+);
+for (const t of allowedTypes) {
+  if (!KNOWN_TYPES.has(t)) {
+    console.error(
+      chalk.redBright(
+        `Unknown type <${t}>. Known types: ${[...KNOWN_TYPES].join(", ")}`,
+      ),
+    );
+    process.exit(1);
+  }
+}
 const per = 100; // Content pagination limit
 const chunkBy = 10; // N of images to download simultaneously
 let count = 0;
