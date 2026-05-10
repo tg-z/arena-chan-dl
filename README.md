@@ -1,6 +1,6 @@
 # Are.na Archiver
 
-CLI for archiving and downloading Are.na channels, including media files.
+CLI for archiving and downloading [Are.na](https://www.are.na) channels, including images, media, attachments, links, and text blocks.
 
 ## Installation
 
@@ -13,22 +13,47 @@ npm i -g arena-archiver
 ## Usage
 
 ```sh
-# help
-arena-archiver -h, --help
+arena-archiver get <slug> [options]
+```
 
-# define channel-slug + output path
-arena-archiver get <slug> <dir>
+Files are saved to `./downloads/<slug>/`. Each block is written as `<block-id>_<slugified-title>.<ext>`.
 
-# download channel to a relative folder
-arena-archiver get frog ./downloads
+```sh
+# Download a channel into ./downloads/channel-slug/
+arena-archiver get channel-slug
+```
 
-# download channel to custom directory
-arena-archiver get frog ~/documents/promnesia/are.na
+## Options
+
+### `--existing <skip|overwrite>`
+
+Controls what happens when a file already exists on disk. Defaults to `skip`, which makes re-running the command cheap and incremental — useful for periodically syncing a channel without re-downloading everything. Use `overwrite` when blocks have been replaced upstream and you want the local copy to match.
+
+```sh
+# Default: leave existing files alone
+arena-archiver get channel-slug
+
+# Replace local files with the current upstream versions
+arena-archiver get channel-slug --existing overwrite
+```
+
+### `--types <list>`
+
+Comma-separated list of block classes to download. Defaults to `image,media,attachment` — the classes that produce binary files. Extend it with `link` or `text` when you want to archive a channel's full editorial content (link previews, text notes) and not just its media.
+
+Supported values: `image`, `media`, `attachment`, `link`, `text`.
+
+```sh
+# Download PDFs and other attachments only
+arena-archiver get channel-slug --types attachment
+
+# Archive everything, including text notes and link previews
+arena-archiver get channel-slug --types image,media,attachment,link,text
 ```
 
 ## Credits
 
-Fork of [tg-z/arena-archiver](https://github.com/tg-z/arena-archiver)
+Fork of [tg-z/arena-archiver](https://github.com/tg-z/arena-archiver).
 
 ## License
 

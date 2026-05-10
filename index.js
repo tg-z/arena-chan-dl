@@ -18,7 +18,6 @@ const argv = yargs
     function (yargs) {
       return yargs.positional("slug", {
         type: "string",
-        default: "frog",
         describe: "slug of the channel to download",
       });
     },
@@ -37,9 +36,9 @@ const argv = yargs
     default: "image,media,attachment",
     describe: "comma-separated block classes to download: image, media, attachment, link, text",
   })
-  .example("$0 get frog", "download specific are.na channel")
-  .example("$0 get frog --existing overwrite", "re-download existing files")
-  .example("$0 get frog --types attachment", "download PDFs only")
+  .example("$0 get channel-slug", "download specific are.na channel")
+  .example("$0 get channel-slug --existing overwrite", "re-download existing files")
+  .example("$0 get channel-slug --types attachment", "download PDFs only")
   .help()
   .alias("h", "help")
   .alias("V", "version").argv;
