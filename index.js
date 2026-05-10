@@ -161,41 +161,73 @@ const channel = (slug) => ({
     });
   },
 
-  block: (block) => {
+  block: async (block) => {
     count = count + 1;
 
-    console.log(chalk.cyan(`Download #${count}: ${block.id}`));
+    console.log(chalk.cyan(`Download #${count}: ${block.id} (${block.class})`));
 
-    if (!block.image) {
-      console.log(`Block ${block.id} not downloaded because it does not have an image`);
-      return Promise.resolve();
+    if (!allowedTypes.has(block.class.toLowerCase())) {
+      console.log(
+        `Block ${block.id} skipped — class <${block.class}> not in --types`,
+      );
+      return;
     }
 
-    console.log(chalk.grey(`Downloading <${block.image.original.url}>`));;
+    const resolved = resolveDownload(block);
+    if (!resolved) {
+      console.log(
+        `Block ${block.id} skipped — no downloadable content for class <${block.class}>`,
+      );
+      return;
+    }
 
     const sdir = `${dir}/${slug}`;
-(async () => {
-    const path = await makeDir(sdir);
+    await makeDir(sdir);
 
-    console.log(path);
-})();
-    // if (!fs.existsSync(sdir)) fs.mkdirSync(sdir);
+    const title = block.title ? parameterize(block.title) : block.id;
+    const filename = `${sdir}/${block.id}_${title}.${resolved.ext}`;
 
-    return axios
-      .get(block.image.original.url, { responseType: "arraybuffer" })
-      .then(({ data }) => {
-        const title = block.title ? parameterize(block.title) : block.id;
-	// const fileName = url => url.substring(url.lastIndexOf('/') + 1);
-        // const extension = fileName(block.image.original.url);
-        const ext = mime.extension(block.image.content_type);
-        const filename = `${sdir}/${block.id}_${title}.${ext}`;
-        console.log(chalk.grey(`Writing <${filename}>`));
+    if (fs.existsSync(filename) && existingMode === "skip") {
+      console.log(chalk.yellow(`Skipping <${filename}> (already exists)`));
+      return;
+    }
 
-        fs.writeFileSync(filename, data);
-      })
-      .catch((err) => {
-        console.error(chalk.redBright(`Failed to download the block <${block.id}>: ${err.stack}`));
+    if (resolved.content !== undefined) {
+      console.log(chalk.grey(`Writing <${filename}>`));
+      fs.writeFileSync(filename, resolved.content);
+      return;
+    }
+
+    console.log(chalk.grey(`Downloading <${resolved.url}>`));
+
+    try {
+      const response = await axios.get(resolved.url, {
+        responseType: "stream",
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          Accept: "*/*",
+          "Accept-Language": "en-US,en;q=0.9",
+          Referer: "https://www.are.na/",
+        },
       });
+
+      console.log(chalk.grey(`Writing <${filename}>`));
+
+      await new Promise((resolve, reject) => {
+        const writer = fs.createWriteStream(filename);
+        response.data.pipe(writer);
+        writer.on("finish", resolve);
+        writer.on("error", reject);
+        response.data.on("error", reject);
+      });
+    } catch (err) {
+      console.error(
+        chalk.redBright(
+          `Failed to download the block <${block.id}>: ${err.stack}`,
+        ),
+      );
+    }
   },
 });
 
