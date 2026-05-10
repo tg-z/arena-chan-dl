@@ -70,6 +70,45 @@ for (const t of allowedTypes) {
     process.exit(1);
   }
 }
+function resolveDownload(block) {
+  switch (block.class) {
+    case "Image":
+      if (!block.image) return null;
+      return {
+        url: block.image.original.url,
+        ext: mime.extension(block.image.content_type),
+      };
+    case "Attachment":
+      if (!block.attachment) return null;
+      return {
+        url: block.attachment.url,
+        ext:
+          block.attachment.extension ||
+          mime.extension(block.attachment.content_type),
+      };
+    case "Media":
+      if (block.attachment) {
+        return {
+          url: block.attachment.url,
+          ext:
+            block.attachment.extension ||
+            mime.extension(block.attachment.content_type),
+        };
+      }
+      return null;
+    case "Link":
+      if (!block.image) return null;
+      return {
+        url: block.image.original.url,
+        ext: mime.extension(block.image.content_type),
+      };
+    case "Text":
+      return { content: block.content ?? "", ext: "md" };
+    default:
+      return null;
+  }
+}
+
 const per = 100; // Content pagination limit
 const chunkBy = 10; // N of images to download simultaneously
 let count = 0;
