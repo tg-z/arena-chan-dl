@@ -140,13 +140,24 @@ async function getWithRetry(url, label) {
 
 const channel = (slug) => ({
   thumb: () => {
-    return axios.get(`https://api.are.na/v2/channels/${slug}/thumb`);
+    return getWithRetry(
+      `https://api.are.na/v2/channels/${slug}/thumb`,
+      `Thumb <${slug}>`,
+    );
   },
 
   page: ({ page, per }) => {
     console.log(`Fetching page <${page}>`);
-    return axios.get(`https://api.are.na/v2/channels/${slug}/contents?page=${page}&per=${per}`).catch((err) => {
-      console.error(`Failed to download the page <${page}>: ${err.stack}`);
+    return getWithRetry(
+      `https://api.are.na/v2/channels/${slug}/contents?page=${page}&per=${per}`,
+      `Page <${page}>`,
+    ).catch((err) => {
+      console.error(
+        chalk.redBright(
+          `Failed to download the page <${page}> after ${maxRetries} attempts: ${err.message}`,
+        ),
+      );
+      return null;
     });
   },
 
