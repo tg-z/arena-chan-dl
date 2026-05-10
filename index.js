@@ -111,7 +111,32 @@ function resolveDownload(block) {
 
 const per = 100; // Content pagination limit
 const chunkBy = 10; // N of images to download simultaneously
+const maxRetries = 4;
 let count = 0;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function getWithRetry(url, label) {
+  let lastErr;
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await axios.get(url);
+    } catch (err) {
+      lastErr = err;
+      const status = err.response?.status;
+      const retriable = !status || status >= 500 || status === 429;
+      if (!retriable || attempt === maxRetries) break;
+      const delay = 500 * 2 ** (attempt - 1);
+      console.warn(
+        chalk.yellow(
+          `${label} failed (${status ?? err.code ?? "network"}), retrying in ${delay}ms [${attempt}/${maxRetries - 1}]`,
+        ),
+      );
+      await sleep(delay);
+    }
+  }
+  throw lastErr;
+}
 
 const channel = (slug) => ({
   thumb: () => {
