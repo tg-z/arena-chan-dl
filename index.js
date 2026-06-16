@@ -72,7 +72,10 @@ const channel = slug => ({
     // if (!fs.existsSync(sdir)) fs.mkdirSync(sdir);
 
     return axios
-      .get(block.image.original.url, { responseType: 'arraybuffer' })
+      .get(block.image.original.url, {
+        responseType: 'arraybuffer',
+        headers: { 'User-Agent': 'Mozilla/5.0 (arena-chan-dl)' },
+      })
       .then(({ data }) => {
         const title = block.title ? parameterize(block.title) : block.id;
 	// const fileName = url => url.substring(url.lastIndexOf('/') + 1);
